@@ -1,179 +1,169 @@
 /* =========================================================================
-   BARDiA Sistemas — comportamento da pagina
-   Carregado com <script defer>, entao o DOM ja existe quando isto roda.
+   Bardia Sistemas — comportamento da página
+   Carregado com <script defer>: o DOM já existe quando isto roda.
 
-   Quatro coisas acontecem aqui:
-     1. Menu hamburguer (abre, fecha, acessibilidade)
-     2. Sombra do header quando a pagina rola
-     3. Animacao de entrada das secoes (IntersectionObserver)
-     4. Destaque do link do menu conforme a secao visivel
+   1. Ano do rodapé
+   2. Menu do celular
+   3. Linha do cabeçalho ao rolar
+   4. Destaque do link da seção visível
+   5. Capacidades (acordeão e troca de imagem)
 
-   Nao ha nenhuma dependencia externa: e JavaScript puro, sem biblioteca.
+   A animação de entrada do hero é só CSS (seção 14 da folha de estilo).
+   Nenhuma dependência externa.
    ========================================================================= */
 
 (function () {
   'use strict';
 
-  /* Uma unica consulta de preferencia de movimento, reaproveitada abaixo.
-     Se a pessoa pediu menos animacao no sistema operacional, a gente nao
-     anima nada — nem entrada, nem rolagem suave. */
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var telaGrande = window.matchMedia('(min-width: 900px)');
+
+  function aoMudar(mq, fn) {
+    if (mq.addEventListener) { mq.addEventListener('change', fn); }
+    else if (mq.addListener) { mq.addListener(fn); }
+  }
+
+  function cada(lista, fn) { Array.prototype.forEach.call(lista, fn); }
 
 
-  /* -----------------------------------------------------------------------
-     Ano do rodape — evita ter que lembrar de trocar em janeiro.
-     ----------------------------------------------------------------------- */
+  /* 1. ANO DO RODAPÉ ----------------------------------------------------- */
   var ano = document.getElementById('ano');
   if (ano) { ano.textContent = new Date().getFullYear(); }
 
 
-  /* -----------------------------------------------------------------------
-     1. MENU HAMBURGUER
-     O CSS ja esconde o menu abaixo de 900px. O JS so alterna o atributo
-     data-open e mantem aria-expanded em dia para leitor de tela.
-     ----------------------------------------------------------------------- */
-  var toggle = document.getElementById('nav-toggle');
+  /* 2. MENU DO CELULAR ----------------------------------------------------
+     Abaixo de 900 px o CSS esconde a navegação; o botão alterna data-open
+     e mantém aria-expanded em dia. Fecha com Esc, com clique fora, ao
+     escolher um link e quando a tela passa a ser grande. */
+  var botaoMenu = document.getElementById('nav-toggle');
   var nav = document.getElementById('nav-principal');
 
   function fecharMenu() {
-    if (!toggle || !nav) { return; }
     nav.removeAttribute('data-open');
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', 'Abrir menu de navegacao');
+    botaoMenu.setAttribute('aria-expanded', 'false');
+    botaoMenu.setAttribute('aria-label', 'Abrir menu');
   }
 
   function abrirMenu() {
-    nav.setAttribute('data-open', 'true');
-    toggle.setAttribute('aria-expanded', 'true');
-    toggle.setAttribute('aria-label', 'Fechar menu de navegacao');
+    nav.setAttribute('data-open', '');
+    botaoMenu.setAttribute('aria-expanded', 'true');
+    botaoMenu.setAttribute('aria-label', 'Fechar menu');
   }
 
-  if (toggle && nav) {
-    toggle.addEventListener('click', function () {
-      if (toggle.getAttribute('aria-expanded') === 'true') { fecharMenu(); }
-      else { abrirMenu(); }
-    });
+  if (botaoMenu && nav) {
+    var menuAberto = function () { return botaoMenu.getAttribute('aria-expanded') === 'true'; };
 
-    /* Clicou num link do menu: fecha antes de rolar */
+    botaoMenu.addEventListener('click', function () {
+      if (menuAberto()) { fecharMenu(); } else { abrirMenu(); }
+    });
     nav.addEventListener('click', function (e) {
       if (e.target.closest('a')) { fecharMenu(); }
     });
-
-    /* Esc fecha e devolve o foco pro botao */
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
-        fecharMenu();
-        toggle.focus();
-      }
+      if (e.key === 'Escape' && menuAberto()) { fecharMenu(); botaoMenu.focus(); }
     });
-
-    /* Clique fora do menu tambem fecha */
     document.addEventListener('click', function (e) {
-      if (toggle.getAttribute('aria-expanded') !== 'true') { return; }
-      if (!nav.contains(e.target) && !toggle.contains(e.target)) { fecharMenu(); }
+      if (menuAberto() && !nav.contains(e.target) && !botaoMenu.contains(e.target)) { fecharMenu(); }
     });
-
-    /* Girou o celular / esticou a janela pro desktop: some com o painel aberto */
-    var mqDesktop = window.matchMedia('(min-width: 901px)');
-    var onDesktop = function (e) { if (e.matches) { fecharMenu(); } };
-    if (mqDesktop.addEventListener) { mqDesktop.addEventListener('change', onDesktop); }
-    else if (mqDesktop.addListener) { mqDesktop.addListener(onDesktop); }
+    aoMudar(telaGrande, function (e) { if (e.matches) { fecharMenu(); } });
   }
 
 
-  /* -----------------------------------------------------------------------
-     2. SOMBRA DO HEADER AO ROLAR
-     O evento de scroll dispara dezenas de vezes por segundo; requestAnimation
-     Frame agrupa tudo num unico calculo por quadro, entao nao trava a rolagem.
-     ----------------------------------------------------------------------- */
-  var header = document.querySelector('.site-header');
-  var ticking = false;
+  /* 3. LINHA DO CABEÇALHO AO ROLAR ---------------------------------------
+     requestAnimationFrame agrupa os eventos de rolagem num cálculo por
+     quadro. */
+  var cabecalho = document.getElementById('cabecalho');
+  var agendado = false;
 
-  function onScroll() {
-    if (ticking) { return; }
-    ticking = true;
+  function aoRolar() {
+    if (agendado) { return; }
+    agendado = true;
     window.requestAnimationFrame(function () {
-      if (header) { header.classList.toggle('is-scrolled', window.scrollY > 8); }
-      ticking = false;
+      if (cabecalho) { cabecalho.classList.toggle('is-scrolled', window.scrollY > 8); }
+      agendado = false;
     });
   }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-
-  /* -----------------------------------------------------------------------
-     3. ANIMACAO DE ENTRADA
-     Como funciona, em tres partes:
-
-     a) No HTML, todo bloco que deve animar tem class="reveal".
-        Alguns tem data-delay="1|2|3" — e so um transition-delay no CSS, para
-        os cards de um mesmo grid entrarem em cascata em vez de todos juntos.
-
-     b) No CSS, ".js .reveal" comeca invisivel e 16px abaixo; ".is-in" devolve
-        opacidade 1 e posicao zero, com transicao de 0,65s. A animacao inteira
-        e do CSS — o JS so poe e tira a classe.
-
-     c) Aqui, o IntersectionObserver avisa quando o elemento entra na area
-        visivel. rootMargin '-8%' embaixo faz o bloco animar um pouco depois
-        de assomar na tela (fica mais natural que disparar no pixel exato), e
-        unobserve() desliga a observacao do elemento assim que ele aparece:
-        anima uma vez so, e o observer vai ficando mais leve conforme a pessoa
-        desce a pagina.
-
-     Duas saidas de emergencia: se a pessoa pediu menos movimento no sistema,
-     ou se o navegador nao tem IntersectionObserver, tudo recebe .is-in de uma
-     vez e a pagina aparece pronta, sem animacao nenhuma.
-
-     (E por isso que a classe .js existe: o CSS so esconde .reveal quando o
-     JavaScript esta ligado. Com JS desativado, nada some.)
-     ----------------------------------------------------------------------- */
-  var reveals = document.querySelectorAll('.reveal');
-
-  if (reduceMotion || !('IntersectionObserver' in window)) {
-    Array.prototype.forEach.call(reveals, function (el) { el.classList.add('is-in'); });
-  } else {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-in');
-          io.unobserve(entry.target);
-        }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-
-    Array.prototype.forEach.call(reveals, function (el) { io.observe(el); });
-  }
+  window.addEventListener('scroll', aoRolar, { passive: true });
+  aoRolar();
 
 
-  /* -----------------------------------------------------------------------
-     4. DESTAQUE DO LINK DA SECAO VISIVEL
-     Mesmo mecanismo, outra finalidade. A rootMargin '-45% 0px -50% 0px'
-     encolhe a area de deteccao para uma faixa fina no meio da tela: a secao
-     "ativa" e a que esta passando pelo centro, e nao a que encostou na borda.
-     ----------------------------------------------------------------------- */
-  var secoes = document.querySelectorAll('main section[id]');
+  /* 4. DESTAQUE DO LINK DA SEÇÃO VISÍVEL ---------------------------------
+     A faixa de detecção é uma linha fina no meio da tela: a seção ativa é
+     a que passa pelo centro. Seção sem link no menu (hero, capacidades,
+     contato) apaga o destaque. */
   var links = {};
+  var todosLinks = document.querySelectorAll('.nav-lista a[href^="#"]');
+  cada(todosLinks, function (a) { links[a.getAttribute('href').slice(1)] = a; });
 
-  Array.prototype.forEach.call(document.querySelectorAll('.nav-list a[href^="#"]'), function (a) {
-    links[a.getAttribute('href').slice(1)] = a;
-  });
-
-  if ('IntersectionObserver' in window && secoes.length) {
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        var link = links[entry.target.id];
-        if (!link) { return; }
-        if (entry.isIntersecting) {
-          Array.prototype.forEach.call(document.querySelectorAll('.nav-list a'), function (a) {
-            a.classList.remove('is-active');
-          });
-          link.classList.add('is-active');
-        }
+  if ('IntersectionObserver' in window) {
+    var espiao = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (entrada) {
+        if (!entrada.isIntersecting) { return; }
+        cada(todosLinks, function (a) { a.classList.remove('is-active'); });
+        var link = links[entrada.target.id];
+        if (link) { link.classList.add('is-active'); }
       });
     }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
 
-    Array.prototype.forEach.call(secoes, function (s) { spy.observe(s); });
+    cada(document.querySelectorAll('main section[id]'), function (s) { espiao.observe(s); });
   }
+
+
+  /* 5. CAPACIDADES ---------------------------------------------------------
+     No HTML todos os itens vêm abertos (é o que vale sem JavaScript). Aqui o
+     primeiro fica aberto e os outros fecham. Um item aberto por vez; no
+     celular, tocar no item aberto fecha. Na tela grande, a imagem fixa ao
+     lado da lista apaga em 180 ms, troca e reaparece quando a nova já está
+     decodificada. */
+  var itens = document.querySelectorAll('.cap');
+  var figura = document.getElementById('capacidades-figura');
+  var imagemFixa = figura && figura.querySelector('img');
+  var trocaAtual = 0;
+
+  function marcar(item, aberto) {
+    item.classList.toggle('aberto', aberto);
+    item.classList.toggle('fechado', !aberto);
+    item.querySelector('.cap-botao').setAttribute('aria-expanded', aberto ? 'true' : 'false');
+  }
+
+  function trocarImagem(item) {
+    var origem = item.querySelector('.cap-img');
+    if (!imagemFixa || !origem || imagemFixa.getAttribute('srcset') === origem.getAttribute('srcset')) { return; }
+
+    var esta = ++trocaAtual;
+    var aplicar = function () {
+      imagemFixa.setAttribute('srcset', origem.getAttribute('srcset'));
+      imagemFixa.setAttribute('src', origem.getAttribute('src'));
+      imagemFixa.setAttribute('alt', origem.getAttribute('alt'));
+    };
+
+    if (reduzMovimento || !telaGrande.matches) { aplicar(); return; }
+
+    figura.classList.add('trocando');
+    window.setTimeout(function () {
+      if (esta !== trocaAtual) { return; }
+      aplicar();
+      var mostrar = function () { if (esta === trocaAtual) { figura.classList.remove('trocando'); } };
+      if (imagemFixa.decode) { imagemFixa.decode().then(mostrar, mostrar); } else { mostrar(); }
+    }, 180);
+  }
+
+  function abrir(item) {
+    cada(itens, function (outro) { marcar(outro, outro === item); });
+    trocarImagem(item);
+  }
+
+  cada(itens, function (item, i) {
+    marcar(item, i === 0);
+    item.querySelector('.cap-botao').addEventListener('click', function () {
+      if (!item.classList.contains('aberto')) { abrir(item); }
+      else if (!telaGrande.matches) { marcar(item, false); }
+    });
+  });
+
+  /* Na tela grande sempre há um item aberto, para a imagem ter par */
+  aoMudar(telaGrande, function (e) {
+    if (e.matches && itens.length && !document.querySelector('.cap.aberto')) { abrir(itens[0]); }
+  });
 
 })();

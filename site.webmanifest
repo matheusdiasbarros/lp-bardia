@@ -1,29 +1,37 @@
 {
-  "name": "BARDiA Sistemas",
-  "short_name": "BARDiA",
+  "name": "Bardia Sistemas",
+  "short_name": "Bardia",
   "description": "Sistemas web sob medida e produtos próprios. Goiânia-GO.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
   "display": "browser",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
-      "src": "/assets/img/favicon.svg",
+      "src": "/assets/img/branding/bardia-favicon.svg",
       "type": "image/svg+xml",
       "sizes": "any",
       "purpose": "any"
     },
     {
-      "src": "/assets/img/logo-192.png",
+      "src": "/assets/img/branding/bardia-icone-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
-      "src": "/assets/img/logo-512.png",
+      "src": "/assets/img/branding/bardia-icone-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/img/branding/bardia-icone-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ]
 }

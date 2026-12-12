@@ -4,7 +4,7 @@
 #
 # ATENCAO: este arquivo so casa CAMINHOS, nao dominios. O redirect de
 # www.bardiasistemas.com.br -> bardiasistemas.com.br NAO se faz aqui; ele e
-# feito no painel da Cloudflare em  Rules > Redirect Rules  (veja o README).
+# feito no painel da Cloudflare em  Rules > Redirect Rules.
 # =========================================================================
 
 # Atalhos uteis para divulgacao (ex.: colar /whatsapp num cartao ou story)

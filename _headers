@@ -8,7 +8,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), interest-cohort=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 # HTML sempre revalidado: voce edita o texto e ve no ar na hora.
@@ -21,8 +21,9 @@
 /404.html
   Cache-Control: public, max-age=0, must-revalidate
 
-# CSS, JS e imagens: 1 dia de cache. Se trocar a logo e quiser ver na hora,
-# recarregue com Ctrl+Shift+R ou renomeie o arquivo.
+# CSS, JS e imagens: 1 dia de cache. Ao mudar o CSS ou o JS, troque o ?v=
+# do link no index.html e no 404.html; sem isso, quem ja visitou pode ver o
+# HTML novo com o CSS antigo por ate um dia. Imagem nova: use um nome novo.
 /assets/*
   Cache-Control: public, max-age=86400
 
@@ -37,6 +38,11 @@
 # nao da para externalizar — a linha que marca o <html> como "com JS" (precisa
 # rodar antes da primeira pintura) e o JSON-LD do Google. Como o site e
 # estatico, nao le parametro de URL e nao tem formulario, nao existe entrada
-# de usuario para virar XSS. O resto do CSP continua fechado: 'self' em tudo,
-# nenhum dominio externo carrega nada.
+# de usuario para virar XSS.
+#
+# Unico dominio externo liberado: o Cloudflare Web Analytics, que o proprio
+# Cloudflare injeta na pagina. static.cloudflareinsights.com serve o script
+# (script-src) e cloudflareinsights.com recebe os dados (connect-src). Sem
+# cookie. Se o Web Analytics for desligado no painel, as duas entradas podem
+# sair.
 # -------------------------------------------------------------------------
